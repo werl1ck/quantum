@@ -1,5 +1,10 @@
+use arboard::Clipboard;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
+use global_hotkey::{
+    hotkey::{Code, HotKey, Modifiers},
+    GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
+};
 
 #[derive(Serialize)]
 struct OllamaRequest {
@@ -13,45 +18,15 @@ struct OllamaResponse {
     response: String,
 }
 
-#[tokio::main]
-async fn main() {
-    println!("Запуск программы...");
+fn main() {
+    println!("Starting...");
 
-    loop {
-        println!("> ");
-        let mut input = String::new();
-        match std::io::stdin().read_line(&mut input) {
-            Ok(_) => {},
-            Err(e) => {
-                eprintln!("Ошибка: {}", e);
-                continue;
-            }
-        }
-        let input = input.trim();
-
-        if input == "exit" {
-            break;
-        }
-
-        if input.is_empty() {
-            continue;
-        }
-
-        println!("Обработка...");
-
-        match correct_text(input).await {
-            Ok(corrected) => {
-                println!("{}", corrected);
-            }
-            Err(e) => {
-                println!("{}", e);
-            }
-        }
+    if let Err(e) = hotkey() {
+        eprintln!("Error: {}", e);
     }
 }
 
-async fn correct_text(text: &str) -> Result<String, String> {
-    let client = Client::new();
+pub async fn correct_text(text: String, client: &Client) -> Result<String, String> {
     let system_prompt = r#"
     You are a Russian language proofreader.
     Correct spelling, grammar, punctuation, capitalization, and typos in the user's text.
@@ -76,6 +51,8 @@ async fn correct_text(text: &str) -> Result<String, String> {
         .json(&request)
         .send()
         .await
+        .map_err(|e| format!("{}", e))?
+        .error_for_status()
         .map_err(|e| format!("{}", e))?;
 
     let ollama_response: OllamaResponse = response
@@ -84,4 +61,46 @@ async fn correct_text(text: &str) -> Result<String, String> {
         .map_err(|e| format!("{}", e))?;
 
     Ok(ollama_response.response.trim().to_string())
+}
+
+fn get_clipboard_text() -> Result<String, Box<dyn std::error::Error>> {
+    let mut clipboard = Clipboard::new()?;
+    let text = clipboard.get_text()?;
+    println!("{}", text);
+    Ok(text)
+}
+
+fn set_clipboard_text(text: String) -> Result<(), Box<dyn std::error::Error>> {
+    let mut clipboard = Clipboard::new()?;
+    clipboard.set_text(text)?;
+    Ok(())
+}
+
+fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::new();
+    let runtime = tokio::runtime::Runtime::new()?;
+
+    let manager = GlobalHotKeyManager::new()?;
+
+    let hotkey = HotKey::new(
+        Some(Modifiers::CONTROL),
+        Code::F6
+    );
+
+    manager.register(hotkey)?;
+
+    let receiver = GlobalHotKeyEvent::receiver();
+
+    loop {
+        if let Ok(event) = receiver.recv() {
+            if event.id == hotkey.id && event.state == HotKeyState::Pressed {
+                let text = get_clipboard_text()?;
+
+                let corrected = runtime.block_on(correct_text(text, &client))
+                    .map_err(std::io::Error::other)?;
+
+                set_clipboard_text(corrected)?;
+            }
+        }
+    }
 }
