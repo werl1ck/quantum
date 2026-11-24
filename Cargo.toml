@@ -15,5 +15,5 @@ serde_json = "1.0"
 tokio = {version = "1", features = ["full"]}
 thiserror = "2.0.21"
 iced = {version = "0.12", features = ["tokio"]}
-arboard = "3.7.0"
+arboard = { version = "3.7.0", features = ["wayland-data-control"] }
 global-hotkey = "0.10.0"
