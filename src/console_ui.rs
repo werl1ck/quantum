@@ -1,4 +1,5 @@
-use std::process::Command;
+use std::process::{Command, Stdio};
+use crate::service::hotkey as service;
 
 const COMMAND_LLM: &str = "ollama";
 pub fn console_ui() {
@@ -6,8 +7,15 @@ pub fn console_ui() {
     loop {
         println!("\
            | QUANTUM |
-[1] Start LLM
-[2] Download LLM
+
+[1] Start
+[2] Download model
+[3] Select model
+[4] Open ollama server
+[5] More information
+
+Before using the application, you need to locally expose
+the Ollama server
         ");
 
         let mut input = String::new();
@@ -21,9 +29,7 @@ pub fn console_ui() {
                 if llm_model.is_empty() {
                     println!("No LLM model found");
                 } else {
-                    let _ = Command::new(COMMAND_LLM)
-                        .args(["run", &llm_model])
-                        .status();
+                    let _ = service();
                 }
             },
             "2" => {
@@ -31,7 +37,67 @@ pub fn console_ui() {
                     llm_model = model;
                 }
             }
-            _ => panic!(),
+            "3" => {
+                println!("Your loaded models list:");
+
+                Command::new(COMMAND_LLM)
+                    .arg("list")
+                    .status();
+
+                println!("You can select any of the loaded models on your computer by their name: ");
+                let mut input = String::new();
+                std::io::stdin().read_line(&mut input).expect("Failed to read line");
+
+                llm_model = input.trim().to_string();
+                println!("{}", llm_model);
+            }
+            "4" => {
+                println!("Start Ollama serve? [start/no]");
+                let mut input = String::new();
+                std::io::stdin().read_line(&mut input).expect("Failed to read line");
+                match input.trim() {
+                    "start" | "yes" => {
+                        let child = Command::new(COMMAND_LLM)
+                            .arg("serve")
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null())
+                            .spawn()
+                            .expect("Failed to spawn child process");
+                    }
+                    "no" | _ => continue,
+                };
+            }
+            "5" => {
+                println!("\
+---
+
+Hello, welcome to you dear user, glad that you are using
+Quantum, but if you have any doubts or if you want to learn
+more about the project, feel free to visit the Quantum
+repository page. There is everything there about how to use
+Quantum. Also, always ready for criticism, as well as
+proposals for improving the program.
+https://github.com/werl1ck
+
+---
+                ");
+            }
+            _ => {
+                println!("Unknown command");
+                continue;
+            },
+        };
+
+        println!("Continue? [y/n]");
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).expect("Failed to read line");
+        match input.trim() {
+            "y" | "yes" | "continue" => {
+                continue;
+            }
+            "n" | "no" | _ => {
+                break;
+            }
         };
     }
 }

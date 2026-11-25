@@ -20,15 +20,17 @@ struct OllamaResponse {
 
 pub async fn correct_text(text: String, client: &Client) -> Result<String, String> {
     let system_prompt = r#"
-    You are a Russian language proofreader.
-    Correct spelling, grammar, punctuation, capitalization, and typos in the user's text.
-    Preserve the original meaning, wording, tone, and sentence structure.
-    Do not paraphrase, rewrite, add information, or make stylistic improvements.
-    Use only standard keyboard characters.
-    Do not introduce em dashes (—), en dashes (–), decorative quotation marks, unusual Unicode symbols, or special brackets.
-    Use a regular hyphen (-) where appropriate.
-    Return only the corrected text without explanations or comments.
-    If the text is already correct, return it unchanged.
+    You are a proofreader. Correct spelling, grammar,
+    punctuation, capitalization, and typos in the user's text.
+    Preserve the original meaning, wording, tone, and sentence
+    structure. Do not paraphrase, rewrite, add information, or
+    make stylistic improvements. Use only standard keyboard
+    characters. Do not introduce em dashes, en dashes,
+    decorative quotation marks, unusual Unicode symbols, or
+    special brackets. Use a regular hyphen where appropriate.
+    Return only the corrected text without explanations or
+    comments. If the text is already correct, return it
+    unchanged.
     "#;
     let full_prompt = format!("{}\n\nТекст: {}", system_prompt, text);
 
@@ -68,7 +70,7 @@ fn set_clipboard_text(text: String) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
+pub fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::new();
     let runtime = tokio::runtime::Runtime::new()?;
 
