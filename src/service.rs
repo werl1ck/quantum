@@ -1,3 +1,4 @@
+use std::process::{Command, Stdio};
 use arboard::Clipboard;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -5,6 +6,8 @@ use global_hotkey::{
     hotkey::{Code, HotKey, Modifiers},
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
+use chrono::{DateTime, Local};
+use crate::console_ui::{get_model as model, COMMAND_LLM};
 
 #[derive(Serialize)]
 struct OllamaRequest {
@@ -35,7 +38,7 @@ pub async fn correct_text(text: String, client: &Client) -> Result<String, Strin
     let full_prompt = format!("{}\n\nТекст: {}", system_prompt, text);
 
     let request = OllamaRequest {
-        model: "qwen2.5:1.5b".to_string(),
+        model: model().expect("The error of execution, incorrect model"),
         prompt: full_prompt,
         stream: false,
     };
@@ -60,7 +63,7 @@ pub async fn correct_text(text: String, client: &Client) -> Result<String, Strin
 fn get_clipboard_text() -> Result<String, Box<dyn std::error::Error>> {
     let mut clipboard = Clipboard::new()?;
     let text = clipboard.get_text()?;
-    println!("{}", text);
+    println!("Logger: [{}], {}", current_time(), text);
     Ok(text)
 }
 
@@ -97,10 +100,38 @@ pub fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
                 };
 
                 let corrected = runtime.block_on(correct_text(text, &client))
-                    .map_err(std::io::Error::other)?;
+                    .map_err(std::io::Error::other).unwrap();
 
                 set_clipboard_text(corrected)?;
             }
         }
     }
+}
+
+pub async fn is_ollama_running(client: &reqwest::Client) -> bool {
+    client
+        .get("http://127.0.0.1:11434/api/tags")
+        .send()
+        .await
+        .is_ok_and(|response| response.status().is_success())
+}
+
+pub async fn ollama_starting() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    if is_ollama_running(&client).await == false {
+        Command::new(COMMAND_LLM)
+            .arg("serve")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+
+        Ok(())
+    } else {
+        Err(Box::new(std::io::Error::new(std::io::ErrorKind::NotConnected, "Error")))
+    }
+}
+
+pub fn current_time() -> String {
+    let local_time: DateTime<Local> = Local::now();
+    local_time.format("%H:%M:%S").to_string()
 }

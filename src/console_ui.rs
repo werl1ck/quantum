@@ -1,7 +1,7 @@
 use std::process::{Command, Stdio};
 use crate::service::hotkey as service;
 
-const COMMAND_LLM: &str = "ollama";
+pub const COMMAND_LLM: &str = "ollama";
 pub fn console_ui() {
     let mut llm_model: String = String::new();
     loop {
@@ -57,7 +57,7 @@ the Ollama server
                 std::io::stdin().read_line(&mut input).expect("Failed to read line");
                 match input.trim() {
                     "start" | "yes" => {
-                        let child = Command::new(COMMAND_LLM)
+                        Command::new(COMMAND_LLM)
                             .arg("serve")
                             .stdout(Stdio::null())
                             .stderr(Stdio::null())
@@ -113,23 +113,43 @@ fn downloading_llm() -> Option<String> {
         .read_line(&mut input)
         .expect("Failed to read line");
 
-    let result = match input.trim() {
+     match input.trim() {
         "llama3.2" => {
-            let command = Command::new(COMMAND_LLM)
+             Command::new(COMMAND_LLM)
                 .args(["pull", "llama3.2"])
                 .status();
 
-            Some("llama3.2".to_string())
+            if ollama_is_installed() {
+                Some("llama3.2".to_string())
+            } else {
+                None
+            }
         }
         "qwen2.5" => {
-            let command = Command::new(COMMAND_LLM)
+             Command::new(COMMAND_LLM)
                 .args(["pull", "qwen2.5:1.5b"])
                 .status();
 
-            Some("qwen2.5".to_string())
+            if ollama_is_installed() {
+                Some("qwen2.5:1.5b".to_string())
+            } else {
+                None
+            }
         }
         _ => None,
-    };
+    }
+}
 
-    Some(result)?
+pub fn get_model() -> Option<String> {
+    let llm = downloading_llm();
+    llm
+}
+
+fn ollama_is_installed() -> bool {
+    let output = Command::new(COMMAND_LLM)
+        .arg("--version")
+        .output()
+        .is_ok_and(|process| process.status.success());
+
+    output
 }
