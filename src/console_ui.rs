@@ -3,7 +3,10 @@ use crate::service::hotkey as service;
 
 pub const COMMAND_LLM: &str = "ollama";
 pub fn console_ui() {
+
     let mut llm_model: String = String::new();
+    let mut hotkey_started = false;
+
     loop {
         println!("\
            | QUANTUM |
@@ -29,8 +32,13 @@ restart the program to avoid errors
             "1" => {
                 if llm_model.is_empty() {
                     println!("No LLM model found");
-                } else {
-                    let _ = service();
+                } else if !hotkey_started {
+                    hotkey_started = true;
+                    std::thread::spawn(move || {
+                        if let Err(e) = service() {
+                            eprintln!("ERROR: {}", e);
+                        }
+                    });
                 }
             },
             "2" => {
@@ -48,10 +56,13 @@ restart the program to avoid errors
                 println!("You can select any of the loaded models on your computer by their name: ");
                 let mut input = String::new();
                 std::io::stdin().read_line(&mut input).expect("Failed to read line");
+                let trimmed_name_model = input.trim().to_string();
 
-                if model_is_existence(&input) {
-                    llm_model = input.trim().to_string();
+                if model_is_existence(&trimmed_name_model) {
+                    llm_model = trimmed_name_model;
                     println!("Selected: {}", llm_model);
+                } else {
+                    println!("Failed to select a model");
                 }
             }
             "4" => {
