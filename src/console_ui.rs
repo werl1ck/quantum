@@ -14,8 +14,9 @@ pub fn console_ui() {
 [4] Open ollama server
 [5] More information
 
-Before using the application, you need to locally expose
-the Ollama server
+Before using the application, check if Ollama Server is
+running on your machine. If it is, please turn it off and
+restart the program to avoid errors
         ");
 
         let mut input = String::new();
@@ -48,8 +49,10 @@ the Ollama server
                 let mut input = String::new();
                 std::io::stdin().read_line(&mut input).expect("Failed to read line");
 
-                llm_model = input.trim().to_string();
-                println!("{}", llm_model);
+                if model_is_existence(&input) {
+                    llm_model = input.trim().to_string();
+                    println!("Selected: {}", llm_model);
+                }
             }
             "4" => {
                 println!("Start Ollama serve? [start/no]");
@@ -102,7 +105,7 @@ https://github.com/werl1ck
     }
 }
 
-fn downloading_llm() -> Option<String> {
+pub fn downloading_llm() -> Option<String> {
     println!("
         Enter llm model for downloading LLM.\
         \nRecommended: llama3.2 and qwen2.5:1.5b
@@ -140,11 +143,6 @@ fn downloading_llm() -> Option<String> {
     }
 }
 
-pub fn get_model() -> Option<String> {
-    let llm = downloading_llm();
-    llm
-}
-
 fn ollama_is_installed() -> bool {
     let output = Command::new(COMMAND_LLM)
         .arg("--version")
@@ -152,4 +150,23 @@ fn ollama_is_installed() -> bool {
         .is_ok_and(|process| process.status.success());
 
     output
+}
+
+pub fn model_is_existence(model: &str) -> bool {
+    let output = Command::new(COMMAND_LLM)
+        .arg("list")
+        .output()
+        .expect("Failed to execute process");
+
+    let result = String::from_utf8_lossy(&output.stdout);
+
+    let models = result
+        .lines()
+        .skip(1)
+        .filter_map(|line| line.split_whitespace().next())
+        .collect::<Vec<_>>();
+
+    let exists = models.iter().any(|name| *name == model);
+
+    exists
 }

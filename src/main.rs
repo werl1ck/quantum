@@ -1,8 +1,14 @@
 mod console_ui;
 mod service;
 
-use console_ui::*;
+use crate::console_ui::console_ui;
+use crate::service::ollama_starting;
 
-fn main() {
+#[tokio::main]
+async fn main() {
+    if let Err(error) = ollama_starting().await {
+        eprintln!("ERROR: {}", error);
+    };
+
     console_ui();
 }

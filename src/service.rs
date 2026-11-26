@@ -7,7 +7,7 @@ use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
 use chrono::{DateTime, Local};
-use crate::console_ui::{get_model as model, COMMAND_LLM};
+use crate::console_ui::{downloading_llm as model, COMMAND_LLM};
 
 #[derive(Serialize)]
 struct OllamaRequest {
@@ -127,7 +127,7 @@ pub async fn ollama_starting() -> Result<(), Box<dyn std::error::Error>> {
 
         Ok(())
     } else {
-        Err(Box::new(std::io::Error::new(std::io::ErrorKind::NotConnected, "Error")))
+        Err(Box::new(std::io::Error::new(std::io::ErrorKind::NotConnected, "Possible: Ollama Server is already running on your machine. Please check if it's running, and try restarting the program and shutting down the server")))
     }
 }
 
