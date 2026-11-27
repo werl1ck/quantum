@@ -7,7 +7,7 @@ use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
 use chrono::{DateTime, Local};
-use crate::console_ui::{downloading_llm as model, COMMAND_LLM};
+use crate::console_ui::COMMAND_LLM;
 
 #[derive(Serialize)]
 struct OllamaRequest {
@@ -21,7 +21,11 @@ struct OllamaResponse {
     response: String,
 }
 
-pub async fn correct_text(text: String, client: &Client) -> Result<String, String> {
+pub async fn correct_text(
+    text: String,
+    client: &Client,
+    model: &str
+) -> Result<String, String> {
     let system_prompt = r#"
     You are a proofreader. Correct spelling, grammar,
     punctuation, capitalization, and typos in the user's text.
@@ -38,7 +42,7 @@ pub async fn correct_text(text: String, client: &Client) -> Result<String, Strin
     let full_prompt = format!("{}\n\nТекст: {}", system_prompt, text);
 
     let request = OllamaRequest {
-        model: model().expect("The error of execution, incorrect model"),
+        model: model.to_string(),
         prompt: full_prompt,
         stream: false,
     };
@@ -73,7 +77,7 @@ fn set_clipboard_text(text: String) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
+pub fn hotkey(model: String) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let client = Client::new();
     let runtime = tokio::runtime::Runtime::new()?;
 
@@ -99,10 +103,15 @@ pub fn hotkey() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 };
 
-                let corrected = runtime.block_on(correct_text(text, &client))
-                    .map_err(std::io::Error::other).unwrap();
+                let corrected = match runtime.block_on(correct_text(text, &client, &model)) {
+                    Ok(text) => text,
+                    Err(e) => {
+                        eprintln!("Correction error: {}", e);
+                        continue;
+                    }
+                };
 
-                set_clipboard_text(corrected)?;
+                set_clipboard_text(corrected);
             }
         }
     }
@@ -118,17 +127,28 @@ pub async fn is_ollama_running(client: &reqwest::Client) -> bool {
 
 pub async fn ollama_starting() -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::Client::new();
-    if is_ollama_running(&client).await == false {
+
+    if is_ollama_running(&client).await {
+        return Ok(());
+    } else {
         Command::new(COMMAND_LLM)
             .arg("serve")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()?;
-
-        Ok(())
-    } else {
-        Err(Box::new(std::io::Error::new(std::io::ErrorKind::NotConnected, "Possible: Ollama Server is already running on your machine. Please check if it's running, and try restarting the program and shutting down the server")))
     }
+
+    for _ in 0..10 {
+        if is_ollama_running(&client).await {
+            return Ok(());
+        }
+
+        tokio::time::sleep(
+            std::time::Duration::from_secs(1)
+        ).await;
+
+    }
+    Err(Box::new(std::io::Error::new(std::io::ErrorKind::Other, "Oops")))
 }
 
 pub fn current_time() -> String {

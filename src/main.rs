@@ -8,7 +8,7 @@ use crate::service::ollama_starting;
 async fn main() {
     if let Err(error) = ollama_starting().await {
         eprintln!("ERROR: {}", error);
+    } else {
+        console_ui();
     };
-
-    console_ui();
 }
