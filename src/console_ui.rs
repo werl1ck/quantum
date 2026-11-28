@@ -1,5 +1,6 @@
 use std::process::Command;
 use crate::service::{hotkey as service, current_time as time};
+use crate::logger::write_log;
 
 pub const COMMAND_LLM: &str = "ollama";
 pub fn console_ui() {
@@ -64,6 +65,7 @@ restart the program to avoid errors
                 if model_is_existence(&trimmed_name_model) {
                     llm_model = trimmed_name_model;
                     println!("Logger: [{}], Selected: {}", time(), llm_model);
+                    write_log(llm_model.to_string());
                 } else {
                     println!("Failed to select a model");
                 }
@@ -96,6 +98,7 @@ may severely burden your computer [y/n]?");
                         }
 
                         println!("Logger: [{}], Selected: {}", time(), llm_model);
+                        write_log(llm_model.to_string());
                         continue;
                     }
                     "n" | "no" | "exit" | _ => {
@@ -140,44 +143,25 @@ https://github.com/werl1ck
 }
 
 pub fn downloading_llm() -> Option<String> {
-    println!("
-        Enter llm model for downloading LLM.\
-        \nRecommended: llama3.2 and qwen2.5:1.5b
-    ");
+    println!("Enter llm model for downloading LLM. Recommended: llama3.2 and qwen2.5:1.5b");
 
     let mut input = String::new();
-    std::io::stdin()
-        .read_line(&mut input)
-        .expect("Failed to read line");
+    std::io::stdin().read_line(&mut input).unwrap();
 
-     match input.trim() {
-        "llama3.2" => {
-             let status = Command::new(COMMAND_LLM)
-                .args(["pull", "llama3.2"])
-                .status();
+    let trimmed_input = input.trim();
 
-            if status.is_ok_and(|status| status.success()) {
-                Some("llama3.2".to_string())
-            } else {
-                None
-            }
-        }
-        "qwen2.5" => {
-             let status = Command::new(COMMAND_LLM)
-                .args(["pull", "qwen2.5:1.5b"])
-                .status();
+    let status = Command::new(COMMAND_LLM)
+            .args(["pull", trimmed_input])
+            .status();
 
-            if status.is_ok_and(|status| status.success()) {
-                Some("qwen2.5:1.5b".to_string())
-            } else {
-                None
-            }
-        }
-        _ => None,
+    if status.is_ok_and(|status| status.success()) {
+        Some(trimmed_input.to_string())
+    } else {
+        None
     }
 }
 
-// TODO: больше не использую, но может пригодиться (наверное)
+// TODO: больше не использую, но может пригодится (наверное)
 // fn ollama_is_installed() -> bool {
 //     let output = Command::new(COMMAND_LLM)
 //         .arg("--version")

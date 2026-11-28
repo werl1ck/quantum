@@ -8,6 +8,7 @@ use global_hotkey::{
 };
 use chrono::{DateTime, Local};
 use crate::console_ui::COMMAND_LLM;
+use crate::logger::write_log;
 
 #[derive(Serialize)]
 struct OllamaRequest {
@@ -68,6 +69,7 @@ fn get_clipboard_text() -> Result<String, Box<dyn std::error::Error>> {
     let mut clipboard = Clipboard::new()?;
     let text = clipboard.get_text()?;
     println!("Logger: [{}], {}", current_time(), text);
+    write_log(text.to_string());
     Ok(text)
 }
 
