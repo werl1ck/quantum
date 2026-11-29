@@ -34,15 +34,14 @@ The application will capture the selected text, process it using the configured 
 
 Quantum also provides a CLI utility for managing the application and downloading language models without having to use the terminal separately for Ollama commands.
 
-## CAUTION
-
-Quantum is still an experimental project and is under active development.
-
-Some features may be unstable, incomplete or behave unexpectedly. Compatibility is also limited, especially across different Linux desktop environments and display servers.
-
-This application is not recommended for serious commercial, professional or academic work. Do not rely on it for documents where accuracy and reliability are essential.
-
-Use it at your own risk.
+> [!CAUTION]
+> Quantum is still an experimental project and is under active development.
+>
+> Some features may be unstable, incomplete or behave unexpectedly. Compatibility is also limited, especially across different Linux desktop environments and display servers.
+>
+> This application is not recommended for serious commercial, professional or academic work. Do not rely on it for documents where accuracy and reliability are essential.
+>
+> Use it at your own risk.
 
 ## Feedback and Contributions
 
