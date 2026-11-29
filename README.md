@@ -51,7 +51,3 @@ Quantum is a personal development project, and I am open to criticism, suggestio
 If you find a bug, encounter an issue or have an idea that could make the application better, feel free to open an issue or share your feedback.
 
 All constructive criticism and suggestions are welcome.
-
-## License
-
-See the LICENSE file for license information.
